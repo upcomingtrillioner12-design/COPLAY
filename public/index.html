@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#14102b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="coplay">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>coplay</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14102b;--pan:#1f1942;--line:#3a3169;--ink:#f6f1ff;--mute:#a89fd0;--pink:#ff4fa3;--sun:#ffd23f;--aqua:#43e6d1;--wa:#25d366;--r:18px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg)}
+body{color:var(--ink);font:500 16px/1.4 "Bricolage Grotesque",system-ui,sans-serif;min-height:100dvh;overscroll-behavior-y:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+svg{display:block}
+.i{width:24px;height:24px;fill:currentColor}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(10px,2.5vw,24px);min-height:100dvh;display:flex;flex-direction:column}
+body.inroom .wrap{height:100dvh;min-height:0}
+.logo{font-family:Pacifico,"Bricolage Grotesque",cursive;font-weight:400;font-size:30px;line-height:1.2;letter-spacing:0}
+.logo i{font-style:normal;color:var(--pink)}
+.gbar{display:flex;justify-content:space-between;align-items:center;padding:0 2px 8px;flex:none}
+.live{font-weight:800;font-size:17px;color:var(--aqua);font-variant-numeric:tabular-nums;border:1.5px solid var(--line);border-radius:999px;padding:2px 14px;min-width:42px;text-align:center}
+.btn{background:transparent;color:var(--pink);border:1.5px solid var(--pink);border-radius:12px;padding:10px 18px;min-height:44px;font-weight:700;transition:background .15s,color .15s}
+.btn:hover,.btn:active{background:var(--pink);color:var(--bg)}
+.btn.alt{color:var(--aqua);border-color:var(--aqua)}
+.btn.alt:hover,.btn.alt:active{background:var(--aqua);color:var(--bg)}
+.btn.ghost{color:var(--mute);border-color:var(--line);padding:6px 12px;min-height:38px;font-weight:500}
+.btn.ghost:hover{background:transparent;color:var(--ink);border-color:var(--mute)}
+input,textarea{background:var(--pan);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;min-height:46px;outline:0}
+input:focus,textarea:focus,.btn:focus-visible,.mode:focus-visible,.ib:focus-visible{border-color:var(--aqua);outline:2px solid var(--aqua);outline-offset:2px}
+
+/* home */
+#home{display:grid;gap:22px;width:100%;max-width:520px;margin:auto;padding:4vh 0}
+#home h1{font-size:clamp(40px,11vw,72px);line-height:.95;letter-spacing:-.05em;font-weight:800}
+#home h1 span{color:var(--pink)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mode{background:var(--pan);border:1.5px solid var(--line);border-radius:var(--r);padding:14px;text-align:left;display:grid;gap:2px}
+.mode b{font-size:18px}.mode small{color:var(--mute);font-size:14px}
+.mode.on{border-color:var(--pink)}
+.row{display:flex;gap:10px}
+.or{color:var(--mute);text-align:center;font-size:14px}
+
+/* room shell */
+#room{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.codebox{display:flex;align-items:center;border:1.5px dashed var(--aqua);border-radius:12px;overflow:hidden}
+.code{background:transparent;border:0;padding:4px 12px;font-weight:800;letter-spacing:.2em;font-size:19px;color:var(--aqua);min-height:36px}
+.wa{background:var(--wa);color:#fff;border:0;width:40px;align-self:stretch;display:grid;place-items:center}
+.wa .i{width:22px;height:22px}
+.who{color:var(--mute);font-size:14px}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--pan);border-radius:var(--r);padding:12px;border:1.5px solid var(--line)}
+
+/* player */
+.player{display:grid;gap:10px}
+.vid{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;position:relative}
+.vid iframe,.vid>div{position:absolute;inset:0;width:100%;height:100%}
+/* music-only: player stays alive but off-screen unless "video" is toggled */
+#room.music .vid:not(.show){position:fixed;left:-420px;top:0;width:320px;height:180px}
+#room.music .vid.show{max-width:420px;margin:0 auto;width:100%}
+.art{display:none;aspect-ratio:1;width:100%;max-width:300px;margin:0 auto;border-radius:20px;overflow:hidden;background:#000 center/cover no-repeat;border:1.5px solid var(--line);position:relative}
+.art b{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mute);font-weight:500;background:var(--pan)}
+#room.music .art{display:block}
+#room.music .player{max-width:420px;width:100%;margin:auto;padding:18px}
+#room.music .stage{justify-content:center}
+.now{text-align:center;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:1.4em}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:20px;z-index:1;pointer-events:none}
+.seek{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;padding:0;min-height:24px;border:0;background:transparent;border-radius:0}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--pink) var(--p,0%),var(--line) var(--p,0%))}
+input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:5px;border-radius:5px;background:var(--pink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ink);margin-top:-5.5px;border:0}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:0}
+.ctl{display:flex;justify-content:center;align-items:center;gap:6px}
+.ib{background:transparent;border:0;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;color:var(--ink)}
+.ib:hover,.ib:active{background:var(--line)}
+.ib.big{width:58px;height:58px;background:var(--pink);color:var(--bg)}
+.ib.big:hover,.ib.big:active{background:var(--pink);filter:brightness(1.1)}
+.ib.big .i{width:30px;height:30px}
+.ib .i.s{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vtog{justify-self:center;color:var(--mute);font-size:13px;background:transparent;border:0;text-decoration:underline;display:none}
+#room.music .vtog{display:block}
+
+.pick{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 16px;border-radius:999px;background:var(--bg);border:1.5px solid var(--pink);color:var(--ink);font-weight:700;text-align:left}
+.pick .i.s{stroke:var(--pink);fill:none;stroke-width:2.2;stroke-linecap:round}
+.pick:active{background:var(--line)}
+/* pass + paywall + legal */
+.pass{color:var(--mute);font-size:14px;text-align:center}
+.pass button{background:transparent;border:0;color:var(--pink);font-weight:700;text-decoration:underline}
+.legal{text-align:center;color:var(--mute);font-size:13px;display:flex;gap:6px 14px;justify-content:center;flex-wrap:wrap}
+.legal a{color:var(--mute)}
+.modal{position:fixed;inset:0;background:rgba(10,8,25,.78);display:grid;place-items:center;z-index:40;padding:16px}
+.mc{background:var(--pan);border:1.5px solid var(--pink);border-radius:var(--r);padding:22px;max-width:380px;width:100%;display:grid;gap:12px}
+.mc h2{font-size:30px;line-height:1;letter-spacing:-.04em;font-weight:800}
+.mc h2 span{color:var(--pink)}
+.mc p{color:var(--mute);font-size:15px}
+.mc .fine{font-size:12px}
+.mc .fine a{color:var(--aqua)}
+/* chat layout */
+.chat{display:none;flex-direction:column;min-height:0;padding:0;overflow:hidden}
+#room.chatmode .chat{display:flex;flex:1;min-height:220px}
+#room.chatmode .stage{gap:8px}
+#room.chatmode .vid{max-height:24dvh}
+#room.chatmode .player{padding:0;border:0;background:transparent;gap:4px}
+#room.chatmode .seek,#room.chatmode .vtog{display:none}
+#room.chatmode .now{font-size:13px;-webkit-line-clamp:1;min-height:0;text-align:left;color:var(--mute)}
+#room.chatmode .ctl{gap:2px}
+#room.chatmode .ib{width:38px;height:38px}
+#room.chatmode .ib .i{width:22px;height:22px}
+#room.chatmode .ib.big{width:44px;height:44px}
+#room.chatmode .ib.big .i{width:26px;height:26px}
+@media(min-width:900px){
+  #room.chatmode .stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;align-items:stretch}
+  #room.chatmode .player{align-self:start}
+  #room.chatmode .vid{max-height:40dvh}
+}
+.chathead{padding:10px 14px;border-bottom:1.5px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.lock{color:var(--mute);font-size:12px;font-weight:500;display:flex;gap:5px;align-items:center}
+.lock .i{width:14px;height:14px}
+#msgs{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:2px;overscroll-behavior:contain}
+.day{align-self:center;background:var(--line);color:var(--mute);font-size:12px;padding:3px 12px;border-radius:10px;margin:8px 0}
+.m{max-width:82%;padding:6px 10px 5px;border-radius:14px 14px 14px 4px;background:var(--line);word-break:break-word;white-space:pre-wrap;line-height:1.35;margin-top:2px}
+.m.first{margin-top:8px}
+.m.me{align-self:flex-end;background:var(--pink);color:var(--bg);border-radius:14px 14px 4px 14px}
+.m .nm{display:block;color:var(--aqua);font-size:12px;font-weight:700}
+.m .meta{float:right;margin:7px 0 -3px 12px;font-size:11px;opacity:.7;display:inline-flex;gap:3px;align-items:center;white-space:nowrap;line-height:1}
+.m .meta .i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.m .tk.delivered{opacity:.6}
+.m .tk.read{color:#fff;opacity:1}
+.m.me .tk.read{filter:drop-shadow(0 0 .5px #fff)}
+.composer{display:flex;gap:8px;align-items:flex-end;padding:8px 10px;border-top:1.5px solid var(--line)}
+.composer textarea{flex:1;resize:none;max-height:120px;min-height:44px;height:44px;border-radius:22px;padding:11px 16px;background:var(--bg);line-height:1.3;overflow-y:auto}
+.sendbtn{width:44px;height:44px;border-radius:50%;background:var(--pink);border:0;color:var(--bg);display:grid;place-items:center;flex:none}
+.sendbtn:active{filter:brightness(1.15)}
+
+/* side panel */
+#backdrop{position:fixed;inset:0;background:rgba(10,8,25,.55);z-index:20}
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(430px,100vw);background:var(--bg);border-left:1.5px solid var(--line);z-index:21;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .22s ease;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0}
+#panel.open{transform:none}
+.ph{display:flex;align-items:center;gap:8px;padding:12px 12px 8px}
+.tabs{display:flex;gap:6px;flex:1}
+.tab{background:transparent;border:1.5px solid var(--line);color:var(--mute);border-radius:999px;padding:6px 14px;font-weight:700;min-height:36px}
+.tab.on{border-color:var(--pink);color:var(--pink)}
+.psearch{display:flex;gap:8px;padding:4px 12px 8px}
+.list{flex:1;overflow:auto;padding:4px 12px 16px;display:grid;gap:8px;align-content:start;overscroll-behavior:contain}
+.hit{display:flex;gap:8px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:6px;background:var(--pan)}
+.hit.cur{border-color:var(--pink)}
+.hit .go{display:flex;gap:10px;align-items:center;background:transparent;border:0;text-align:left;flex:1;min-width:0;padding:0}
+.hit img{width:92px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none;background:#000}
+.hit b{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+.hit small{color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hit .ib{width:38px;height:38px;flex:none;border:1.5px solid var(--line)}
+.note{color:var(--mute);font-size:14px;text-align:center;padding:10px}
+.note.err{color:var(--sun);text-align:left;border:1.5px solid var(--sun);border-radius:12px;line-height:1.45}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--pan);border:1.5px solid var(--sun);color:var(--sun);font-weight:700;padding:10px 16px;border-radius:12px;z-index:30;max-width:90vw;text-align:center}
+@media(max-width:600px){.logo{font-size:22px}.code{font-size:17px}.hit img{width:80px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="gbar"><div class="logo">co<i>play</i></div><span class="live" id="live" title="active now" aria-label="active users">0</span></div>
+
+<section id="home">
+  <h1>same song.<br><span>same second.</span></h1>
+  <input id="name" placeholder="your name" maxlength="20" autocomplete="nickname">
+  <div class="modes">
+    <button class="mode on" data-m="music"><b>music only</b><small>just sync the vibe</small></button>
+    <button class="mode" data-m="chat"><b>music + chat</b><small>sync and talk live</small></button>
+  </div>
+  <button class="btn" id="create">create room</button>
+  <div class="or">or join your person</div>
+  <div class="row"><input id="joinCode" placeholder="room code" maxlength="5" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.2em"><button class="btn alt" id="join">join</button></div>
+  <div class="pass" id="passLine">first session free, then 69 rupees for 2 months</div>
+  <div class="legal"><a href="terms.html">terms</a><a href="privacy.html">privacy</a><a href="refund.html">refunds</a></div>
+</section>
+
+<section id="room" hidden>
+  <div class="top">
+    <div class="tools">
+      <div class="codebox">
+        <button class="code" id="code" title="tap to copy"></button>
+        <button class="wa" id="wa" title="share room code on WhatsApp" aria-label="share room code on WhatsApp">
+          <svg class="i" viewBox="0 0 24 24"><path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5-1.6A9.9 9.9 0 1 0 12.04 2zm0 1.8a8.1 8.1 0 1 1-4.3 15l-.3-.2-2.9.9.9-2.8-.2-.3A8.1 8.1 0 0 1 12.04 3.8zM8.9 7.4c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.5 1 2.6c.1.2 1.8 2.9 4.5 4 2.2.9 2.7.7 3.2.7.5 0 1.6-.7 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3l-1.8-.9c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.300-1.500-1.400-1.800-.2-.3 0-.4.1-.5l.4-.5.3-.4c.1-.2 0-.3 0-.5l-.8-2c-.2-.5-.4-.4-.6-.4z"/></svg>
+        </button>
+      </div>
+      <button class="btn ghost" id="songs"><span id="songsLbl">songs</span></button>
+      <button class="btn ghost" id="sync">resync</button>
+      <button class="btn ghost" id="leave">leave</button>
+    </div>
+  </div>
+  <div class="who" id="who"></div>
+
+  <div class="stage">
+    <div class="card player">
+      <button class="pick" id="pick" type="button"><svg class="i s" viewBox="0 0 24 24" style="width:20px;height:20px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span id="pickTxt">search songs or videos</span></button>
+      <div class="art" id="art"><b id="artTxt">nothing playing yet</b></div>
+      <div class="vid" id="vidbox"><div class="empty" id="empty">nothing playing yet</div><div id="yt"></div></div>
+      <button class="vtog" id="vtog" type="button">show video</button>
+      <div class="now" id="now"></div>
+      <div class="seek"><span id="tcur">0:00</span><input type="range" id="seekbar" min="0" max="1000" value="0" aria-label="seek"><span id="tdur">0:00</span></div>
+      <div class="ctl">
+        <button class="ib" id="bPrev" aria-label="previous"><svg class="i" viewBox="0 0 24 24"><path d="M18 5l-9 7 9 7zM5 5h2v14H5z"/></svg></button>
+        <button class="ib" id="bBack" aria-label="back 10 seconds"><svg class="i" viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16.5" font-size="7" text-anchor="middle" font-weight="800" fill="currentColor">10</text></svg></button>
+        <button class="ib big" id="bPlay" aria-label="play or pause"><svg class="i" viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg></button>
+        <button class="ib" id="bFwd" aria-label="forward 10 seconds"><svg class="i" viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16.5" font-size="7" text-anchor="middle" font-weight="800" fill="currentColor">10</text></svg></button>
+        <button class="ib" id="bNext" aria-label="next"><svg class="i" viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM17 5h2v14h-2z"/></svg></button>
+      </div>
+    </div>
+
+    <div class="card chat" id="chatbox">
+      <div class="chathead"><span>chat</span><span class="lock"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg>encrypted</span></div>
+      <div id="msgs"></div>
+      <form class="composer" id="cf">
+        <textarea id="msg" rows="1" placeholder="message" maxlength="1000" autocomplete="off" enterkeyhint="send"></textarea>
+        <button class="sendbtn" aria-label="send"><svg class="i" viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l11 2-11 2z"/></svg></button>
+      </form>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="modal" id="payModal" hidden>
+  <div class="mc" role="dialog" aria-labelledby="payH">
+    <h2 id="payH">pay <span>69</span> to play</h2>
+    <p id="payTxt">Your free session is done. 69 rupees unlocks unlimited rooms for 2 months. One payment, no auto renewal.</p>
+    <input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="mobile number (for the receipt)" autocomplete="tel-national">
+    <button class="btn" id="payGo">pay 69 rupees</button>
+    <button class="btn ghost" id="payNo">not now</button>
+    <p class="fine">Payments are handled by Cashfree (UPI, cards, netbanking). By paying you agree to our <a href="terms.html" target="_blank">terms</a>, <a href="privacy.html" target="_blank">privacy policy</a> and <a href="refund.html" target="_blank">refund policy</a>.</p>
+  </div>
+</div>
+<div id="backdrop" hidden></div>
+<aside id="panel" aria-label="songs">
+  <div class="ph">
+    <div class="tabs"><button class="tab on" data-t="search" id="tabSearch">search</button><button class="tab" data-t="queue" id="tabQueue">queue</button></div>
+    <button class="ib" id="pclose" aria-label="close"><svg class="i s" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <form class="psearch" id="sf"><input id="q" placeholder="search songs or videos, or paste a link" autocomplete="off" enterkeyhint="search"><button class="btn alt">go</button></form>
+  <div class="list" id="res"></div>
+  <div class="list" id="queueList" hidden></div>
+</aside>
+<div id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-database-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-analytics-compat.min.js"></script>
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const cfg={apiKey:"AIzaSyDZdMwr-gfMjSKd2yIa-Eo8yoLw0qi5wOA",authDomain:"coplay-sync.firebaseapp.com",databaseURL:"https://coplay-sync-default-rtdb.firebaseio.com",projectId:"coplay-sync",storageBucket:"coplay-sync.firebasestorage.app",messagingSenderId:"89088590519",appId:"1:89088590519:web:ec38e4b203ec98e0b50332",measurementId:"G-208W9481S7"};
+const YT_KEY="AIzaSyBcsgqkDpbzCu1vmzETpTM8vBUBGCOGcM4"; /* YouTube Data API v3 key (used exactly as provided) */
+firebase.initializeApp(cfg);
+try{firebase.analytics()}catch(e){}
+const db=firebase.database(), TS=firebase.database.ServerValue.TIMESTAMP;
+const $=s=>document.querySelector(s);
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+ls.del('cp_ytkey'); /* old pasted keys must never override the key above */
+const uid=ls.get('cp_uid')||(()=>{const u=Math.random().toString(36).slice(2,10);ls.set('cp_uid',u);return u})();
+let room=null,mode='music',name=ls.get('cp_name')||'',player=null,ready=false,applying=false,cur=null,loaded=null,offset=0,pending=null,meRef=null,listeners=[],
+    hostId=null,isHost=false,queue=[],memberIds=[],cryptoKey=null,dragging=false;
+$('#name').value=name;
+/* live users: every open tab/device holds a presence node that Firebase deletes the moment it disconnects */
+db.ref('.info/connected').on('value',s=>{if(!s.val())return;const con=db.ref('presence/'+uid).push(true);con.onDisconnect().remove()});
+db.ref('presence').on('value',s=>{$('#live').textContent=s.numChildren()});
+db.ref('.info/serverTimeOffset').on('value',s=>offset=s.val()||0);
+const now=()=>Date.now()+offset;
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2800)}
+function getName(){name=$('#name').value.trim();if(!name){toast('add your name first');$('#name').focus();return null}ls.set('cp_name',name);return name}
+const decodeHtml=s=>new DOMParser().parseFromString(s||'','text/html').documentElement.textContent;
+const thumb=(id,q='mqdefault')=>'https://i.ytimg.com/vi/'+id+'/'+q+'.jpg';
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('on'));b.classList.add('on');mode=b.dataset.m});
+
+const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const gen=()=>Array.from({length:5},()=>A[Math.floor(Math.random()*A.length)]).join('');
+
+$('#create').onclick=async()=>{
+  if(!getName())return;
+  try{
+    let c,tries=0;
+    do{c=gen();tries++}while((await db.ref('rooms/'+c+'/mode').once('value')).exists()&&tries<8);
+    if(!await gate(c))return;
+    await db.ref('rooms/'+c).update({mode,host:uid});
+    enter(c,mode);
+  }catch(e){toast('could not create room: '+e.message)}
+};
+$('#join').onclick=async()=>{
+  if(!getName())return;
+  const c=$('#joinCode').value.trim().toUpperCase();
+  if(c.length<5)return toast('enter the 5 letter code');
+  try{
+    const s=await db.ref('rooms/'+c+'/mode').once('value');
+    if(!s.exists())return toast('no room with that code');
+    if(!await gate(c))return;
+    enter(c,s.val());
+  }catch(e){toast('could not join: '+e.message)}
+};
+$('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#join').click()});
+
+/* ---------- pass + payments (Netlify Functions + Cashfree) ---------- */
+const FN='/.netlify/functions/';
+async function api(name,body){
+  const r=await fetch(FN+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const t=await r.text();
+  try{return JSON.parse(t)}catch(e){throw new Error('payments server not reachable')}
+}
+const dateOf=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+function passLine(d){
+  const el=$('#passLine');
+  if(d.paid){el.textContent='pass active until '+dateOf(d.until);return}
+  if(!d.freeUsed){el.textContent='first session free, then 69 rupees for 2 months';return}
+  el.innerHTML='<button type="button" id="getPass">pay 69 to play, 2 months</button>';
+  $('#getPass').onclick=()=>showPay();
+}
+async function refreshPass(){try{passLine(await api('access',{uid,action:'status'}))}catch(e){}}
+async function gate(code){
+  try{
+    const d=await api('access',{uid,action:'enter',room:code});
+    if(d.ok){
+      if(!d.token)throw new Error('server not configured');
+      await firebase.auth().signInWithCustomToken(d.token);
+      if(d.free)toast('this session is free');return true;
+    }
+    if(d.error)throw new Error(d.error);
+    showPay();return false;
+  }catch(e){toast(e.message||'could not check your pass');return false}
+}
+function showPay(msg){
+  if(msg)$('#payTxt').textContent=msg;
+  $('#phone').value=ls.get('cp_phone')||'';
+  $('#payModal').hidden=false;
+}
+$('#payNo').onclick=()=>{$('#payModal').hidden=true};
+$('#payGo').onclick=async()=>{
+  const phone=$('#phone').value.replace(/\D/g,'');
+  if(!/^[6-9]\d{9}$/.test(phone))return toast('enter a valid 10 digit mobile number');
+  ls.set('cp_phone',phone);
+  const b=$('#payGo');b.disabled=true;b.textContent='opening payment...';
+  try{
+    const d=await api('create-order',{uid,name:name||$('#name').value.trim(),phone});
+    if(!d.payment_session_id)throw new Error(d.error||'could not start the payment');
+    const cf=Cashfree({mode:'production'});
+    cf.checkout({paymentSessionId:d.payment_session_id,redirectTarget:'_self'});
+  }catch(e){toast(e.message)}
+  b.disabled=false;b.textContent='pay 69 rupees';
+};
+/* coming back from Cashfree: ?order_id=... */
+(async()=>{
+  const oid=new URLSearchParams(location.search).get('order_id');
+  if(!oid)return;
+  history.replaceState(null,'',location.pathname+location.hash);
+  try{
+    const r=await fetch(FN+'verify?order_id='+encodeURIComponent(oid)),d=await r.json();
+    if(d.ok){toast('payment done. pass active until '+dateOf(d.until));}
+    else toast('payment not completed ('+(d.status||d.error||'unknown')+')');
+  }catch(e){toast('could not confirm the payment, refresh in a minute')}
+  refreshPass();
+})();
+refreshPass();
+
+/* ---------- room ---------- */
+async function enter(c,m){
+  room=c;mode=m;queue=[];memberIds=[];hostId=null;isHost=false;
+  $('#home').hidden=true;$('#room').hidden=false;document.body.classList.add('inroom');
+  $('#room').classList.toggle('chatmode',m==='chat');
+  $('#room').classList.toggle('music',m!=='chat');
+  $('#code').textContent=c;$('#msgs').innerHTML='';
+  resetChatState();resetSearch();paintQueue();setPlay(false);
+  const r=db.ref('rooms/'+c);
+  meRef=r.child('members/'+uid);
+  meRef.set({name,t:TS});meRef.onDisconnect().remove();
+  const on=(ref,ev,fn)=>{ref.on(ev,fn);listeners.push([ref,ev,fn])};
+  on(r.child('members'),'value',s=>{
+    const v=s.val()||{},n=Object.values(v).map(x=>x.name);
+    memberIds=Object.keys(v).filter(k=>k!==uid);
+    $('#who').textContent=n.length>1?'in the room: '+n.join(' & '):'waiting for your partner. tap the green icon to send the code on WhatsApp';
+    tickAll();
+  });
+  on(r.child('host'),'value',s=>{hostId=s.val();isHost=hostId===uid||hostId==null;hostUI()});
+  on(r.child('queue'),'value',s=>{queue=s.val()||[];paintQueue()});
+  on(r.child('state'),'value',s=>apply(s.val()));
+  if(m==='chat'){
+    try{cryptoKey=await deriveKey(c)}catch(e){toast('encryption needs https, chat is off');cryptoKey=null}
+    if(room!==c)return;
+    if(cryptoKey)on(r.child('chat').limitToLast(100),'child_added',s=>{chain=chain.then(()=>onChat(s)).catch(()=>{})});
+  }
+  if(window.YT&&YT.Player)makePlayer();
+  history.replaceState(null,'','#'+c);
+}
+function leave(){
+  listeners.forEach(([r,e,f])=>r.off(e,f));listeners=[];
+  if(meRef){meRef.remove();meRef.onDisconnect().cancel()}
+  if(ready){try{player.stopVideo()}catch(e){}}
+  room=null;cur=null;loaded=null;pending=null;cryptoKey=null;
+  closePanel();setPlay(false);
+  $('#now').textContent='';$('#empty').hidden=false;$('#art').style.backgroundImage='';$('#artTxt').hidden=false;
+  $('#seekbar').value=0;$('#seekbar').style.setProperty('--p','0%');$('#tcur').textContent=$('#tdur').textContent='0:00';
+  $('#room').hidden=true;$('#home').hidden=false;document.body.classList.remove('inroom');
+  history.replaceState(null,'',location.pathname);
+}
+$('#leave').onclick=leave;
+$('#code').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(room).then(()=>toast('code copied'),()=>toast('code: '+room))};
+$('#wa').onclick=()=>{
+  const link=location.origin+location.pathname+'#'+room;
+  const txt='Join me on coplay 🎧\nRoom code: '+room+'\n'+link;
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
+};
+$('#sync').onclick=()=>{if(pending){apply(pending,true);toast('resynced')}};
+$('#vtog').onclick=()=>{const v=$('#vidbox').classList.toggle('show');$('#vtog').textContent=v?'hide video':'show video'};
+function hostUI(){
+  $('#tabSearch').hidden=!isHost;$('#sf').hidden=!isHost||tab!=='search';
+  $('#songsLbl').textContent=isHost?'songs':'queue';$('#pickTxt').textContent=isHost?'search songs or videos':'see the queue';
+  if(!isHost&&tab==='search')setTab('queue');
+  paintQueue();
+}
+
+/* ---------- player ---------- */
+window.onYouTubeIframeAPIReady=()=>{if(room)makePlayer()};
+function makePlayer(){
+  if(player)return;
+  player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1,controls:mode==='chat'?1:0,disablekb:1},events:{
+    onReady:()=>{ready=true;if(pending)apply(pending,true)},
+    onStateChange:e=>{
+      setPlay(e.data===1||e.data===3);
+      if(e.data===0){ended();return}
+      if(applying||!cur||!loaded)return;
+      if(e.data===1)publish({playing:true});
+      else if(e.data===2)publish({playing:false});
+    }}});
+}
+function setPlay(p){$('#playIcon').innerHTML=p?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>'}
+function label(s){
+  const has=!!(s&&s.vid);
+  $('#now').textContent=has?(s.title||''):'';
+  $('#empty').hidden=has;$('#artTxt').hidden=has;
+  $('#art').style.backgroundImage=has?'url('+thumb(s.vid,'hqdefault')+')':'';
+  paintQueue();media(s);
+}
+function apply(s,force){
+  pending=s;
+  if(!s){return}
+  cur=s;label(s);
+  if(!ready||(s.by===uid&&!force))return;
+  applying=true;
+  const t=Math.max(0,s.pos+(s.playing?(now()-s.ts)/1000:0));
+  if(loaded!==s.vid){
+    loaded=s.vid;
+    s.playing?player.loadVideoById(s.vid,t):player.cueVideoById(s.vid,t);
+  }else{
+    if(Math.abs(player.getCurrentTime()-t)>1)player.seekTo(t,true);
+    s.playing?player.playVideo():player.pauseVideo();
+  }
+  setPlay(!!s.playing);
+  setTimeout(()=>applying=false,1300);
+}
+function publish(patch){
+  if(!room||!ready||!cur||!cur.vid)return;
+  const pos=player.getCurrentTime()||0;
+  cur={...cur,pos,...patch,by:uid};
+  db.ref('rooms/'+room+'/state').set({vid:cur.vid,title:cur.title||'',pos:cur.pos,playing:!!cur.playing,ts:TS,by:uid});
+  cur.ts=now();
+}
+function play(vid,title){
+  if(!ready)return toast('player is still loading, try again');
+  loaded=vid;
+  applying=true;player.loadVideoById(vid,0);
+  setTimeout(()=>applying=false,1300);
+  cur={vid,title,pos:0,playing:true,by:uid};
+  db.ref('rooms/'+room+'/state').set({vid,title,pos:0,playing:true,ts:TS,by:uid});
+  cur.ts=now();label(cur);setPlay(true);
+}
+setInterval(()=>{ // gentle drift correction
+  if(!ready||applying||!cur||!cur.playing||!cur.ts||player.getPlayerState()!==1)return;
+  const exp=cur.pos+(now()-cur.ts)/1000;
+  if(Math.abs(player.getCurrentTime()-exp)>3){applying=true;player.seekTo(exp,true);setTimeout(()=>applying=false,1300)}
+},4000);
+
+/* transport: anyone in the room can use these, everyone stays in sync */
+const have=()=>{if(ready&&cur&&cur.vid)return true;toast(isHost?'pick a song first':'waiting for the host to pick a song');return false};
+const qIdx=()=>cur?queue.findIndex(q=>q.id===cur.vid):-1;
+function playItem(q){play(q.id,q.t)}
+function toggle(){
+  if(!have())return;
+  const st=player.getPlayerState();
+  if(st===1||st===3)player.pauseVideo();else player.playVideo();
+}
+function seekTo(t){
+  if(!have())return;
+  const d=player.getDuration()||0;t=clamp(t,0,d||t);
+  player.seekTo(t,true);publish({pos:t});
+}
+function next(){
+  if(!have())return;
+  const i=qIdx();
+  if(i+1<queue.length)playItem(queue[i+1]);else toast('end of the queue');
+}
+function prev(){
+  if(!have())return;
+  if(player.getCurrentTime()>3)return seekTo(0);
+  const i=qIdx();
+  if(i>0)playItem(queue[i-1]);else seekTo(0);
+}
+function ended(){
+  if(applying||!cur)return;
+  const v=cur.vid;
+  setTimeout(()=>{
+    if(!cur||cur.vid!==v)return;
+    const i=qIdx();
+    if(i>=0&&i+1<queue.length)playItem(queue[i+1]);else{setPlay(false);publish({playing:false})}
+  },isHost?200:1800);
+}
+$('#bPlay').onclick=toggle;
+$('#bPrev').onclick=prev;$('#bNext').onclick=next;
+$('#bBack').onclick=()=>{if(have())seekTo(player.getCurrentTime()-10)};
+$('#bFwd').onclick=()=>{if(have())seekTo(player.getCurrentTime()+10)};
+const sb=$('#seekbar');
+sb.addEventListener('input',()=>{dragging=true;const d=ready?player.getDuration()||0:0;$('#tcur').textContent=fmt(d*sb.value/1000);sb.style.setProperty('--p',sb.value/10+'%')});
+sb.addEventListener('change',()=>{dragging=false;if(!ready||!cur)return;const d=player.getDuration()||0;if(d)seekTo(d*sb.value/1000)});
+setInterval(()=>{
+  if(!ready||!cur||!cur.vid||dragging||!player.getDuration)return;
+  const d=player.getDuration()||0,t=player.getCurrentTime()||0;
+  sb.value=d?t/d*1000:0;sb.style.setProperty('--p',(d?t/d*100:0)+'%');
+  $('#tcur').textContent=fmt(t);$('#tdur').textContent=fmt(d);
+},500);
+
+function media(s){ // lock screen / headset controls
+  if(!('mediaSession' in navigator)||!s||!s.vid)return;
+  try{
+    navigator.mediaSession.metadata=new MediaMetadata({title:s.title||'coplay',artist:'coplay',artwork:[{src:thumb(s.vid,'hqdefault'),sizes:'480x360',type:'image/jpeg'}]});
+    const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}};
+    h('play',toggle);h('pause',toggle);h('previoustrack',prev);h('nexttrack',next);
+    h('seekbackward',()=>seekTo(player.getCurrentTime()-10));h('seekforward',()=>seekTo(player.getCurrentTime()+10));
+  }catch(e){}
+}
+
+/* ---------- song panel: search (host) + queue ---------- */
+let tab='search',sq='',nextTok=null,loading=false,apiBad=false,apiErr='',shown=new Set();
+const PIPED=['https://pipedapi.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.private.coffee'];
+function openPanel(){$('#panel').classList.add('open');$('#backdrop').hidden=false;if(isHost&&tab==='search')setTimeout(()=>$('#q').focus(),250)}
+function closePanel(){$('#panel').classList.remove('open');$('#backdrop').hidden=true}
+function setTab(t){
+  tab=t;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $('#res').hidden=t!=='search';$('#sf').hidden=t!=='search'||!isHost;$('#queueList').hidden=t!=='queue';
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+$('#songs').onclick=$('#pick').onclick=()=>{setTab(isHost?'search':'queue');openPanel()};
+$('#pclose').onclick=closePanel;$('#backdrop').onclick=closePanel;
+addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
+function resetSearch(){sq='';nextTok=null;loading=false;shown=new Set();$('#res').innerHTML='';$('#q').value='';setTab('search')}
+
+function hitRow(q,opts){
+  const d=document.createElement('div');d.className='hit'+(cur&&cur.vid===q.id?' cur':'');d.dataset.id=q.id;
+  const go=document.createElement('button');go.type='button';go.className='go';
+  const th=document.createElement('img');th.src=thumb(q.id);th.alt='';th.loading='lazy';
+  const w=document.createElement('div');w.style.minWidth=0;
+  const t=document.createElement('b');t.textContent=q.t;
+  const c=document.createElement('small');c.textContent=q.ch||'';
+  w.append(t,c);go.append(th,w);d.append(go);
+  go.onclick=()=>{opts.play(q)};
+  if(opts.side){const b=document.createElement('button');b.type='button';b.className='ib';b.setAttribute('aria-label',opts.sideLabel);b.innerHTML=opts.side;b.onclick=e=>{e.stopPropagation();opts.sideFn(q,d)};d.append(b)}
+  return d;
+}
+const ICON_ADD='<svg class="i s" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+const ICON_DEL='<svg class="i s" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function addToQueue(q,quiet){
+  if(!isHost)return;
+  if(queue.some(x=>x.id===q.id)){if(!quiet)toast('already in the queue');return}
+  queue=[...queue,{id:q.id,t:q.t,ch:q.ch||''}];
+  db.ref('rooms/'+room+'/queue').set(queue).catch(e=>toast('could not add: '+e.message));
+  paintQueue();if(!quiet)toast('added to queue');
+}
+function playNow(q){addToQueue(q,true);playItem(q);if(innerWidth<700)closePanel()}
+
+function paintQueue(){
+  $('#tabQueue').textContent='queue'+(queue.length?' ('+queue.length+')':'');
+  const box=$('#queueList');box.innerHTML='';
+  if(!queue.length){const n=document.createElement('div');n.className='note';n.textContent=isHost?'nothing queued. search a song and tap it, or tap + to queue it':'the host has not queued anything yet';box.append(n)}
+  queue.forEach(q=>box.append(hitRow(q,{play:playItem,side:isHost?ICON_DEL:null,sideLabel:'remove from queue',sideFn:(x)=>{
+    queue=queue.filter(y=>y.id!==x.id);db.ref('rooms/'+room+'/queue').set(queue.length?queue:null);paintQueue();
+  }})));
+  document.querySelectorAll('#res .hit').forEach(h=>h.classList.toggle('cur',!!cur&&h.dataset.id===cur.vid));
+}
+
+const idFrom=u=>{const m=u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);return m&&m[1]};
+async function fetchPage(q,tok){
+  const enc=encodeURIComponent(q);
+  if(!apiBad&&(!tok||tok.k==='api')){
+    try{
+      const u='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=15&q='+enc+(tok?'&pageToken='+tok.t:'')+'&key='+YT_KEY;
+      const r=await fetch(u),d=await r.json();
+      if(d.error)throw Object.assign(new Error(d.error.message||'search denied'),{api:true});
+      return{items:(d.items||[]).filter(i=>i.id&&i.id.videoId).map(i=>({id:i.id.videoId,t:decodeHtml(i.snippet.title),ch:decodeHtml(i.snippet.channelTitle)})),next:d.nextPageToken?{k:'api',t:d.nextPageToken}:null};
+    }catch(e){
+      if(tok)throw e;           // paging failure: stop quietly
+      apiBad=true;apiErr=e.message; // key refused: fall back to the keyless source
+    }
+  }
+  for(const b of PIPED){
+    try{
+      const u=tok&&tok.k==='piped'?b+'/nextpage/search?nextpage='+encodeURIComponent(tok.t)+'&q='+enc+'&filter=videos':b+'/search?q='+enc+'&filter=videos';
+      const r=await fetch(u);if(!r.ok)continue;
+      const d=await r.json();if(!Array.isArray(d.items))continue;
+      return{items:d.items.filter(i=>i.url&&i.url.includes('v=')).map(i=>({id:i.url.split('v=')[1].slice(0,11),t:i.title,ch:i.uploaderName||''})),next:d.nextpage?{k:'piped',t:d.nextpage}:null};
+    }catch(e){}
+  }
+  throw new Error(apiErr||'search is unavailable right now');
+}
+async function runSearch(more){
+  if(loading)return;
+  const box=$('#res');
+  if(!more){
+    const q=$('#q').value.trim();if(!q)return;
+    const id=idFrom(q);
+    if(id){playNow({id,t:'shared video',ch:''});$('#q').value='';closePanel();return}
+    sq=q;nextTok=null;shown=new Set();box.innerHTML='';
+  }else if(!nextTok)return;
+  loading=true;
+  const ld=document.createElement('div');ld.className='note';ld.textContent='searching...';box.append(ld);
+  try{
+    const p=await fetchPage(sq,nextTok);
+    ld.remove();nextTok=p.next;
+    let n=0;
+    p.items.forEach(q=>{if(shown.has(q.id))return;shown.add(q.id);n++;box.append(hitRow(q,{play:playNow,side:ICON_ADD,sideLabel:'add to queue',sideFn:(x,row)=>{addToQueue(x)}}))});
+    if(!shown.size)box.innerHTML='<div class="note">nothing found, try other words</div>';
+    paintQueue();
+    loading=false;
+    if(nextTok&&box.scrollHeight<=box.clientHeight+80)runSearch(true); // fill tall screens
+  }catch(err){
+    loading=false;ld.remove();nextTok=null;
+    if(!shown.size){
+      const e=document.createElement('div');e.className='note err';
+      e.textContent='YouTube search was refused ('+err.message+'). In Google Cloud, enable "YouTube Data API v3" for the project that owns this key and allow it in the key\'s API restrictions. Until then, paste a YouTube link above.';
+      box.append(e);
+    }
+  }
+}
+$('#sf').onsubmit=e=>{e.preventDefault();runSearch(false)};
+$('#res').addEventListener('scroll',e=>{const b=e.target;if(b.scrollTop+b.clientHeight>=b.scrollHeight-240)runSearch(true)});
+
+/* ---------- encrypted chat (AES-GCM, key derived from the room code) ---------- */
+const TE=new TextEncoder(),TD=new TextDecoder();
+const b64=u=>btoa(String.fromCharCode(...u)),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(code){
+  const base=await crypto.subtle.importKey('raw',TE.encode(code),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:TE.encode('coplay-v1:'+code),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function seal(obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},cryptoKey,TE.encode(JSON.stringify(obj)));
+  return{iv:b64(iv),ct:b64(new Uint8Array(ct))};
+}
+async function unseal(m){
+  if(!m.ct)return{n:m.name||'?',x:m.text||''};
+  try{return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},cryptoKey,unb64(m.ct))))}
+  catch(e){return{n:'?',x:'message could not be decrypted'}}
+}
+
+let chain=Promise.resolve(),lastDay='',lastUid=null,pendingIds=new Set(),rcpt={},bubbles={},unread=[];
+function resetChatState(){chain=Promise.resolve();lastDay='';lastUid=null;pendingIds=new Set();rcpt={};bubbles={};unread=[]}
+const dayLabel=d=>{const t=new Date(),y=new Date(Date.now()-864e5);return d.toDateString()===t.toDateString()?'Today':d.toDateString()===y.toDateString()?'Yesterday':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+const hhmm=d=>d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const TICKS={
+  pending:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>',
+  sent:'<svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  dbl:'<svg class="i" viewBox="0 0 24 24"><path d="M1.5 12.5L6 17l9.500-9.500M9 15.500l1.500 1.500L21 7"/></svg>'
+};
+function status(id){
+  if(pendingIds.has(id))return'pending';
+  const r=rcpt[id]||{},need=memberIds.length?memberIds:Object.keys(r);
+  if(!need.length)return'sent';
+  if(need.every(u=>r[u]&&r[u].r))return'read';
+  if(need.every(u=>r[u]&&(r[u].d||r[u].r)))return'delivered';
+  return'sent';
+}
+function paint(id){
+  const b=bubbles[id];if(!b)return;
+  const s=status(id),el=b.tk;
+  el.className='tk '+s;
+  el.innerHTML=s==='pending'?TICKS.pending:s==='sent'?TICKS.sent:TICKS.dbl;
+  el.title=s==='read'?'read':s==='delivered'?'delivered':s==='sent'?'sent':'sending';
+}
+const tickAll=()=>Object.keys(bubbles).forEach(paint);
+
+function renderMsg(id,m,p){
+  const box=$('#msgs'),mine=m.uid===uid,t=new Date(m.t||now());
+  const near=box.scrollHeight-box.scrollTop-box.clientHeight<140;
+  const dk=t.toDateString();
+  if(dk!==lastDay){lastDay=dk;lastUid=null;const s=document.createElement('div');s.className='day';s.textContent=dayLabel(t);box.append(s)}
+  const first=lastUid!==m.uid;lastUid=m.uid;
+  const d=document.createElement('div');d.className='m'+(mine?' me':'')+(first?' first':'');
+  if(!mine&&first){const n=document.createElement('span');n.className='nm';n.textContent=p.n;d.append(n)}
+  const tx=document.createElement('span');tx.textContent=p.x;
+  const meta=document.createElement('span');meta.className='meta';
+  const tm=document.createElement('span');tm.textContent=hhmm(t);meta.append(tm);
+  d.append(tx,meta);box.append(d);
+  if(mine){
+    const tk=document.createElement('span');tk.className='tk';tk.style.display='inline-flex';meta.append(tk);
+    bubbles[id]={tk};paint(id);
+    const rr=db.ref('rooms/'+room+'/rcpt/'+id),fn=s=>{rcpt[id]=s.val()||{};paint(id)};
+    rr.on('value',fn);listeners.push([rr,'value',fn]);
+  }
+  if(mine||near)box.scrollTop=box.scrollHeight;
+}
+async function onChat(s){
+  const m=s.val();if(!m||!room)return;
+  const p=await unseal(m);
+  renderMsg(s.key,m,p);
+  if(m.uid!==uid){
+    const seenKey='cp_seen_'+room,seen=+ls.get(seenKey)||0;
+    if(m.t&&m.t>seen){
+      db.ref('rooms/'+room+'/rcpt/'+s.key+'/'+uid+'/d').set(TS);
+      unread.push(s.key);ls.set(seenKey,String(m.t));markRead();
+    }
+  }
+}
+function markRead(){
+  if(!room||mode!=='chat'||document.visibilityState!=='visible'||!unread.length)return;
+  unread.splice(0).forEach(id=>db.ref('rooms/'+room+'/rcpt/'+id+'/'+uid+'/r').set(TS));
+}
+document.addEventListener('visibilitychange',markRead);addEventListener('focus',markRead);
+
+const ta=$('#msg');
+const grow=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,120)+'px'};
+ta.addEventListener('input',grow);
+const touch=matchMedia('(pointer:coarse)').matches;
+ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!touch){e.preventDefault();$('#cf').requestSubmit()}}); // phones: enter = new line, send button sends
+$('#cf').onsubmit=async e=>{
+  e.preventDefault();
+  const t=ta.value.trim();if(!t||!room||!cryptoKey)return;
+  ta.value='';grow();ta.focus();
+  const ref=db.ref('rooms/'+room+'/chat').push();
+  pendingIds.add(ref.key);
+  try{
+    const sealed=await seal({n:name,x:t});
+    await ref.set({uid,...sealed,t:TS});
+  }catch(err){toast('message failed: '+err.message)}
+  pendingIds.delete(ref.key);paint(ref.key);
+};
+
+/* join straight from a shared link like site.com/#AB3XK */
+if(location.hash.length===6){
+  $('#joinCode').value=location.hash.slice(1).toUpperCase();
+  if(name)setTimeout(()=>$('#join').click(),400);else{$('#name').focus();toast('add your name, then tap join')}
+}
+
+/* installable app */
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
