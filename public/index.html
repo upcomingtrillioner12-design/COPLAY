@@ -12,7 +12,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <title>coplay</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Pacifico&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#14102b;--pan:#1f1942;--line:#3a3169;--ink:#f6f1ff;--mute:#a89fd0;--pink:#ff4fa3;--sun:#ffd23f;--aqua:#43e6d1;--wa:#25d366;--r:18px}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -25,7 +25,7 @@ svg{display:block}
 .i{width:24px;height:24px;fill:currentColor}
 .wrap{max-width:1180px;margin:0 auto;padding:clamp(10px,2.5vw,24px);min-height:100dvh;display:flex;flex-direction:column}
 body.inroom .wrap{height:100dvh;min-height:0}
-.logo{font-family:Pacifico,"Bricolage Grotesque",cursive;font-weight:400;font-size:30px;line-height:1.2;letter-spacing:0}
+.logo{font-weight:800;font-size:26px;letter-spacing:-.04em}
 .logo i{font-style:normal;color:var(--pink)}
 .gbar{display:flex;justify-content:space-between;align-items:center;padding:0 2px 8px;flex:none}
 .live{font-weight:800;font-size:17px;color:var(--aqua);font-variant-numeric:tabular-nums;border:1.5px solid var(--line);border-radius:999px;padding:2px 14px;min-width:42px;text-align:center}
@@ -92,9 +92,6 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .vtog{justify-self:center;color:var(--mute);font-size:13px;background:transparent;border:0;text-decoration:underline;display:none}
 #room.music .vtog{display:block}
 
-.pick{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 16px;border-radius:999px;background:var(--bg);border:1.5px solid var(--pink);color:var(--ink);font-weight:700;text-align:left}
-.pick .i.s{stroke:var(--pink);fill:none;stroke-width:2.2;stroke-linecap:round}
-.pick:active{background:var(--line)}
 /* pass + paywall + legal */
 .pass{color:var(--mute);font-size:14px;text-align:center}
 .pass button{background:transparent;border:0;color:var(--pink);font-weight:700;text-decoration:underline}
@@ -194,8 +191,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
           <svg class="i" viewBox="0 0 24 24"><path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.1L2 22l5-1.6A9.9 9.9 0 1 0 12.04 2zm0 1.8a8.1 8.1 0 1 1-4.3 15l-.3-.2-2.9.9.9-2.8-.2-.3A8.1 8.1 0 0 1 12.04 3.8zM8.9 7.4c-.2 0-.5.1-.7.4-.3.3-.9.9-.9 2.1s.9 2.5 1 2.6c.1.2 1.8 2.9 4.5 4 2.2.9 2.7.7 3.2.7.5 0 1.6-.7 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3l-1.8-.9c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.300-1.500-1.400-1.800-.2-.3 0-.4.1-.5l.4-.5.3-.4c.1-.2 0-.3 0-.5l-.8-2c-.2-.5-.4-.4-.6-.4z"/></svg>
         </button>
       </div>
-      <button class="btn ghost" id="songs"><span id="songsLbl">songs</span></button>
-      <button class="btn ghost" id="sync">resync</button>
+      <button class="btn alt" id="songs" style="min-height:38px;padding:6px 14px"><span id="songsLbl">search songs</span></button>
       <button class="btn ghost" id="leave">leave</button>
     </div>
   </div>
@@ -203,7 +199,6 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 
   <div class="stage">
     <div class="card player">
-      <button class="pick" id="pick" type="button"><svg class="i s" viewBox="0 0 24 24" style="width:20px;height:20px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span id="pickTxt">search songs or videos</span></button>
       <div class="art" id="art"><b id="artTxt">nothing playing yet</b></div>
       <div class="vid" id="vidbox"><div class="empty" id="empty">nothing playing yet</div><div id="yt"></div></div>
       <button class="vtog" id="vtog" type="button">show video</button>
@@ -268,7 +263,20 @@ const db=firebase.database(), TS=firebase.database.ServerValue.TIMESTAMP;
 const $=s=>document.querySelector(s);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 ls.del('cp_ytkey'); /* old pasted keys must never override the key above */
-const uid=ls.get('cp_uid')||(()=>{const u=Math.random().toString(36).slice(2,10);ls.set('cp_uid',u);return u})();
+const ck=n=>{const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return m?m[1]:''};
+const uid=ls.get('cp_uid')||(/^[a-z0-9]{6,16}$/.test(ck('cp_uid'))?ck('cp_uid'):'')||Math.random().toString(36).slice(2,10);
+ls.set('cp_uid',uid);try{document.cookie='cp_uid='+uid+';max-age=63072000;path=/;SameSite=Lax'+(location.protocol==='https:'?';Secure':'')}catch(e){}
+/* device fingerprint: same device gives the same hash even after clearing site data */
+const fpP=(async()=>{
+  try{
+    const c=document.createElement('canvas');c.width=220;c.height=40;const x=c.getContext('2d');
+    x.textBaseline='top';x.font='16px Arial';x.fillStyle='#f60';x.fillRect(10,5,80,20);x.fillStyle='#069';x.fillText('coplay device check',4,12);
+    let gl='';try{const g=document.createElement('canvas').getContext('webgl');const e=g.getExtension('WEBGL_debug_renderer_info');gl=e?g.getParameter(e.UNMASKED_VENDOR_WEBGL)+'/'+g.getParameter(e.UNMASKED_RENDERER_WEBGL):''}catch(e){}
+    const str=[c.toDataURL(),gl,screen.width,screen.height,screen.colorDepth,devicePixelRatio,navigator.hardwareConcurrency,navigator.deviceMemory,navigator.platform,navigator.maxTouchPoints,Intl.DateTimeFormat().resolvedOptions().timeZone,navigator.language].join('|');
+    const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
+    return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }catch(e){return ''}
+})();
 let room=null,mode='music',name=ls.get('cp_name')||'',player=null,ready=false,applying=false,cur=null,loaded=null,offset=0,pending=null,meRef=null,listeners=[],
     hostId=null,isHost=false,queue=[],memberIds=[],cryptoKey=null,dragging=false;
 $('#name').value=name;
@@ -316,7 +324,7 @@ $('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#join').clic
 /* ---------- pass + payments (Netlify Functions + Cashfree) ---------- */
 const FN='/.netlify/functions/';
 async function api(name,body){
-  const r=await fetch(FN+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const r=await fetch(FN+name,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const t=await r.text();
   try{return JSON.parse(t)}catch(e){throw new Error('payments server not reachable')}
 }
@@ -328,10 +336,10 @@ function passLine(d){
   el.innerHTML='<button type="button" id="getPass">pay 69 to play, 2 months</button>';
   $('#getPass').onclick=()=>showPay();
 }
-async function refreshPass(){try{passLine(await api('access',{uid,action:'status'}))}catch(e){}}
+async function refreshPass(){try{passLine(await api('access',{uid,fp:await fpP,action:'status'}))}catch(e){}}
 async function gate(code){
   try{
-    const d=await api('access',{uid,action:'enter',room:code});
+    const d=await api('access',{uid,fp:await fpP,action:'enter',room:code});
     if(d.ok){
       if(!d.token)throw new Error('server not configured');
       await firebase.auth().signInWithCustomToken(d.token);
@@ -421,11 +429,10 @@ $('#wa').onclick=()=>{
   const txt='Join me on coplay 🎧\nRoom code: '+room+'\n'+link;
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
 };
-$('#sync').onclick=()=>{if(pending){apply(pending,true);toast('resynced')}};
 $('#vtog').onclick=()=>{const v=$('#vidbox').classList.toggle('show');$('#vtog').textContent=v?'hide video':'show video'};
 function hostUI(){
   $('#tabSearch').hidden=!isHost;$('#sf').hidden=!isHost||tab!=='search';
-  $('#songsLbl').textContent=isHost?'songs':'queue';$('#pickTxt').textContent=isHost?'search songs or videos':'see the queue';
+  $('#songsLbl').textContent=isHost?'search songs':'queue';
   if(!isHost&&tab==='search')setTab('queue');
   paintQueue();
 }
@@ -560,7 +567,7 @@ function setTab(t){
   $('#res').hidden=t!=='search';$('#sf').hidden=t!=='search'||!isHost;$('#queueList').hidden=t!=='queue';
 }
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
-$('#songs').onclick=$('#pick').onclick=()=>{setTab(isHost?'search':'queue');openPanel()};
+$('#songs').onclick=()=>{setTab(isHost?'search':'queue');openPanel()};
 $('#pclose').onclick=closePanel;$('#backdrop').onclick=closePanel;
 addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
 function resetSearch(){sq='';nextTok=null;loading=false;shown=new Set();$('#res').innerHTML='';$('#q').value='';setTab('search')}
